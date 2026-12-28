@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>KMUS Attendance</title>
+    <!-- PWA & Mobile Meta Tags -->
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="KMUS Attendance">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="description" content="Mobile-first Progressive Web App for KMUS daily attendance tracking, reports, and member management.">
+
+    <!-- Inline Web App Manifest via Data URI (Generated dynamically in JS as well for full support) -->
+    <link rel="manifest" id="pwa-manifest">
+    <!-- Fallback Apple Touch Icon (SVG Data URI) -->
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%234f46e5'/%3E%3Cpath d='M52 92l24 24 52-52' stroke='white' stroke-width='16' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
+
+    <!-- Load Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Smooth scrolling & tap highlight cleanup for native mobile feel */
+        html, body {
+            -webkit-tap-highlight-color: transparent;
+            scroll-behavior: smooth;
+        }
+        /* Hide scrollbars cleanly for horizontal filter pills */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Print styles for Reports tab */
+        @media print {
+            aside, nav, #mobileHeader, #toastContainer, .no-print {
+                display: none !important;
+            }
+            main {
+                padding: 0 !important;
+                margin: 0 !important;
+                max-width: 100% !important;
+            }
+            body {
+                background: white !important;
+            }
+            .print-shadow-none {
+                box-shadow: none !important;
+                border: 1px solid #e2e8f0 !important;
+            }
+            .print-only-header {
+                display: block !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Desktop Sidebar Navigation (Hidden on Mobile/Tablet) -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white border-r border-slate-200 z-40">
+        <!-- Brand -->
+        <div class="px-6 py-5 border-b border-slate-100 flex items-center gap-3">
+            <div class="bg-indigo-600 text-white p-2.5 rounded-xl shadow-sm shrink-0">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-lg font-extrabold text-slate-900 tracking-tight leading-none">KMUS</h1>
+                <p class="text-xs font-medium text-slate-500 mt-1">Attendance Tracker</p>
+            </div>
+        </div>
+
+        <!-- Desktop Nav Links -->
+        <nav class="flex-1 px-4 py-5 space-y-1.5" aria-label="Sidebar Navigation">
+            <button data-tab="attendance" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+                Attendance
+            </button>
+            <button data-tab="reports" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                Reports
+            </button>
+            <button data-tab="members" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                Members
+            </button>
+            <button data-tab="settings" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                Settings
+            </button>
+        </nav>
+
+        <!-- Sidebar Footer -->
+        <div class="p-4 border-t border-slate-100">
+            <div class="bg-indigo-50 rounded-xl p-3.5 text-xs text-indigo-800">
+                <p class="font-semibold flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    Offline Ready (PWA)
+                </p>
+                <p class="text-indigo-600/90 mt-1">All data saves automatically on your device.</p>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Mobile Sticky Top Header -->
+    <header id="mobileHeader" class="lg:hidden sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 py-3 flex items-center justify-between shadow-sm">
+        <div class="flex items-center gap-2.5">
+            <div class="bg-indigo-600 text-white p-2 rounded-xl shadow-sm">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-base font-extrabold text-slate-900 leading-none">KMUS Attendance</h1>
+                <p id="mobileHeaderSubtitle" class="text-[11px] font-medium text-slate-500 mt-0.5">Daily Tracker</p>
+            </div>
+        </div>
+        <button id="mobileQuickAddBtn" class="p-2 bg-indigo-50 text-indigo-600 hover:bg-indigo-100 rounded-xl transition-colors" title="Add Member">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path></svg>
+        </button>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 lg:ml-64 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 pb-24 lg:pb-10">
+
+        <!-- Printable Header (Only visible on Print) -->
+        <div class="hidden print-only-header mb-6 border-b border-slate-300 pb-4">
+            <h1 class="text-2xl font-bold text-slate-900">KMUS Attendance Report</h1>
+            <p class="text-sm text-slate-600 mt-1" id="printReportMeta">Generated on ...</p>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- TAB 1: ATTENDANCE                                          -->
+        <!-- ========================================================== -->
+        <section id="tab-attendance" class="tab-panel space-y-5">
+            <!-- Top Row: Title & Date Controls -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Daily Attendance</h2>
+                    <p id="attendanceDateReadable" class="text-sm text-slate-500 font-medium mt-0.5">Loading date...</p>
+                </div>
+
+                <!-- Date Picker Controls -->
+                <div class="flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm w-full sm:w-auto justify-between sm:justify-start">
+                    <button id="prevDayBtn" class="p-2 rounded-xl text-slate-600 hover:bg-slate-100 active:scale-95 transition-all" aria-label="Previous Day" title="Previous Day">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path></svg>
+                    </button>
+                    <input type="date" id="datePicker" class="bg-transparent text-sm font-semibold text-slate-800 focus:outline-none cursor-pointer px-1 text-center flex-1 sm:flex-none" aria-label="Select Date">
+                    <button id="nextDayBtn" class="p-2 rounded-xl text-slate-600 hover:bg-slate-100 active:scale-95 transition-all" aria-label="Next Day" title="Next Day">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
+                    </button>
+                    <button id="todayBtn" class="px-3 py-1.5 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-xl text-xs font-bold transition-colors whitespace-nowrap">
+                        Today
+                    </button>
+                </div>
+            </div>
+
+            <!-- Summary KPI Cards -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+                    <p class="text-xs font-semibold text-slate-500">Total Members</p>
+                    <p id="kpiTotal" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">0</p>
+                </div>
+                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+                    <p class="text-xs font-semibold text-emerald-600">Present</p>
+                    <p id="kpiPresent" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">0</p>
+                </div>
+                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+                    <p class="text-xs font-semibold text-rose-600">Absent</p>
+                    <p id="kpiAbsent" class="text-2xl sm:text-3xl font-extrabold text-rose-600 mt-1">0</p>
+                </div>
+                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+                    <p class="text-xs font-semibold text-amber-600">Late</p>
+                    <p id="kpiLate" class="text-2xl sm:text-3xl font-extrabold text-amber-600 mt-1">0</p>
+                </div>
+                <div class="bg-indigo-600 text-white rounded-2xl p-4 shadow-sm col-span-2 sm:col-span-2 lg:col-span-1 flex flex-col justify-between">
+                    <p class="text-xs font-semibold text-indigo-100">Day Rate</p>
+                    <div class="flex items-end justify-between mt-1">
+                        <p id="kpiDayRate" class="text-2xl sm:text-3xl font-extrabold">0%</p>
+                        <span id="kpiOverallHint" class="text-[11px] font-medium text-indigo-200">Overall: 0%</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controls Card: Quick Actions, Search & Filters -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <!-- Search -->
+                    <div class="relative flex-1">
+                        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                        <input type="text" id="attendanceSearch" placeholder="Search name, ID, or department..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
+                    </div>
+
+                    <!-- Quick Actions -->
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button id="markAllPresentBtn" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold px-3.5 py-2.5 rounded-xl transition-all active:scale-95">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
+                            Mark All Present
+                        </button>
+                        <button id="clearDayBtn" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3.5 py-2.5 rounded-xl transition-all active:scale-95">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                            Clear Day
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Status Filter Pills -->
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                    <button data-filter="all" class="att-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all bg-slate-900 text-white whitespace-nowrap">All</button>
+                    <button data-filter="present" class="att-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap">Present</button>
+                    <button data-filter="absent" class="att-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap">Absent</button>
+                    <button data-filter="late" class="att-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap">Late</button>
+                    <button data-filter="unmarked" class="att-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap">Unmarked</button>
+                </div>
+            </div>
+
+            <!-- Member Attendance Cards/List -->
+            <div id="attendanceList" class="space-y-2.5">
+                <!-- Populated dynamically via JS -->
+            </div>
+
+            <!-- Attendance Empty State -->
+            <div id="attendanceEmpty" class="hidden bg-white rounded-2xl border border-slate-200 p-10 text-center">
+                <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 mb-3">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path></svg>
+                </div>
+                <p class="text-sm font-bold text-slate-700">No members match your filter</p>
+                <p class="text-xs text-slate-500 mt-1">Try clearing the search or adding a new member in the Members tab.</p>
+            </div>
+        </section>
+
+        <!-- ========================================================== -->
+        <!-- TAB 2: REPORTS                                             -->
+        <!-- ========================================================== -->
+        <section id="tab-reports" class="tab-panel hidden space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Reports & History</h2>
+                    <p class="text-sm text-slate-500 font-medium mt-0.5">Visual breakdown and exportable summaries</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="exportDayCsvBtn" class="inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold px-3.5 py-2.5 rounded-xl shadow-sm transition-all active:scale-95">
+                        <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        Day CSV
+                    </button>
+                    <button id="exportAllCsvBtn" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shadow-sm transition-all active:scale-95">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        Full History CSV
+                    </button>
+                    <button id="printReportBtn" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shadow-sm transition-all active:scale-95">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                        Print
+                    </button>
+                </div>
+            </div>
+
+            <!-- Visual Distribution Card -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-5 print-shadow-none">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <h3 class="text-base font-bold text-slate-900">Overall Attendance Distribution</h3>
+                    <span id="reportDaysCount" class="text-xs font-semibold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full w-fit">0 recorded days</span>
+                </div>
+
+                <!-- Progress Ring + Stacked Bars -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+                    <!-- SVG Donut / Ring -->
+                    <div class="flex items-center justify-center">
+                        <div class="relative w-36 h-36">
+                            <svg class="w-full h-full -rotate-90" viewBox="0 0 36 36">
+                                <circle cx="18" cy="18" r="15.915" fill="none" stroke="#f1f5f9" stroke-width="3.5"></circle>
+                                <circle id="reportRingPresent" cx="18" cy="18" r="15.915" fill="none" stroke="#10b981" stroke-width="3.5" stroke-dasharray="0 100" stroke-linecap="round"></circle>
+                            </svg>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                <span id="reportOverallPct" class="text-2xl font-extrabold text-slate-900">0%</span>
+                                <span class="text-[11px] font-semibold text-slate-500">Attendance</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Horizontal Bar Breakdown -->
+                    <div class="md:col-span-2 space-y-4">
+                        <div>
+                            <div class="flex justify-between text-xs font-bold mb-1.5">
+                                <span class="text-emerald-700">Present</span>
+                                <span id="barPresentText" class="text-slate-700">0 (0%)</span>
+                            </div>
+                            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                                <div id="barPresentFill" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs font-bold mb-1.5">
+                                <span class="text-amber-700">Late</span>
+                                <span id="barLateText" class="text-slate-700">0 (0%)</span>
+                            </div>
+                            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                                <div id="barLateFill" class="h-full bg-amber-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs font-bold mb-1.5">
+                                <span class="text-rose-700">Absent</span>
+                                <span id="barAbsentText" class="text-slate-700">0 (0%)</span>
+                            </div>
+                            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                                <div id="barAbsentFill" class="h-full bg-rose-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Member Summary Table -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-shadow-none">
+                <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <h3 class="text-base font-bold text-slate-900">Member Summary Table</h3>
+                    <div class="flex items-center gap-2 no-print">
+                        <label for="reportMonthFilter" class="text-xs font-semibold text-slate-500">Filter Month:</label>
+                        <input type="month" id="reportMonthFilter" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <button id="clearReportMonthBtn" class="text-xs font-semibold text-indigo-600 hover:underline">All Time</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                                <th class="py-3 px-4 sm:px-5">Member</th>
+                                <th class="py-3 px-3">Dept / Group</th>
+                                <th class="py-3 px-3 text-center text-emerald-600">Present</th>
+                                <th class="py-3 px-3 text-center text-amber-600">Late</th>
+                                <th class="py-3 px-3 text-center text-rose-600">Absent</th>
+                                <th class="py-3 px-4 sm:px-5 text-right">Rate</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reportTableBody" class="divide-y divide-slate-100 text-sm">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================== -->
+        <!-- TAB 3: MEMBERS                                             -->
+        <!-- ========================================================== -->
+        <section id="tab-members" class="tab-panel hidden space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Member Directory</h2>
+                    <p id="membersCountText" class="text-sm text-slate-500 font-medium mt-0.5">0 active members</p>
+                </div>
+                <button id="openAddMemberBtn" class="inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold px-4 py-2.5 rounded-xl shadow-sm transition-all active:scale-95">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path></svg>
+                    Add Member
+                </button>
+            </div>
+
+            <!-- Search Members -->
+            <div class="relative">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                </svg>
+                <input type="text" id="memberSearchInput" placeholder="Search members by name, ID, department, or phone..." class="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all">
+            </div>
+
+            <!-- Members Grid -->
+            <div id="membersGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+                <!-- Populated dynamically -->
+            </div>
+        </section>
+
+        <!-- ========================================================== -->
+        <!-- TAB 4: SETTINGS & PWA                                      -->
+        <!-- ========================================================== -->
+        <section id="tab-settings" class="tab-panel hidden space-y-5">
+            <div>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Settings & Backup</h2>
+                <p class="text-sm text-slate-500 font-medium mt-0.5">Install app on your phone & manage your data</p>
+            </div>
+
+            <!-- PWA Install Guide -->
+            <div class="bg-gradient-to-br from-indigo-600 to-indigo-700 text-white rounded-2xl p-5 sm:p-6 shadow-md space-y-4">
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 bg-white/15 text-indigo-50 text-[11px] font-bold px-2.5 py-1 rounded-full mb-2">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                            Install as Mobile App
+                        </span>
+                        <h3 class="text-lg font-extrabold">Add KMUS Attendance to Home Screen</h3>
+                        <p class="text-sm text-indigo-100 mt-1">Use it like a native Android or iOS app—full screen, offline-ready, and instant launch.</p>
+                    </div>
+                </div>
+
+                <!-- Dynamic Install Prompt Button (Shown automatically on supported Android/Desktop browsers) -->
+                <button id="pwaInstallBtn" class="hidden w-full sm:w-auto items-center justify-center gap-2 bg-white text-indigo-700 hover:bg-indigo-50 font-bold text-sm px-5 py-2.5 rounded-xl shadow-sm transition-all active:scale-95">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    Install App Now
+                </button>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div class="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/15">
+                        <p class="text-sm font-bold flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                            Android (Chrome)
+                        </p>
+                        <ol class="text-xs text-indigo-100 mt-2 space-y-1 list-decimal list-inside leading-relaxed">
+                            <li>Open this website in <strong>Google Chrome</strong>.</li>
+                            <li>Tap the <strong>⋮ (three dots)</strong> menu in the top-right corner.</li>
+                            <li>Tap <strong>"Add to Home screen"</strong> or <strong>"Install app"</strong>.</li>
+                            <li>Confirm by tapping <strong>Install / Add</strong>.</li>
+                        </ol>
+                    </div>
+                    <div class="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/15">
+                        <p class="text-sm font-bold flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-sky-300"></span>
+                            iOS (Safari)
+                        </p>
+                        <ol class="text-xs text-indigo-100 mt-2 space-y-1 list-decimal list-inside leading-relaxed">
+                            <li>Open this website in <strong>Safari</strong>.</li>
+                            <li>Tap the <strong>Share</strong> icon (square with arrow up) at the bottom.</li>
+                            <li>Scroll down and tap <strong>"Add to Home Screen"</strong>.</li>
+                            <li>Tap <strong>Add</strong> in the top-right corner.</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Backup & Restore -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">Data Backup & Transfer</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Export a JSON backup to transfer your attendance records to another phone or computer.</p>
+                </div>
+                <div class="flex flex-wrap gap-3">
+                    <button id="exportJsonBtn" class="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow-sm transition-all active:scale-95">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        Export Backup (JSON)
+                    </button>
+                    <label class="inline-flex items-center gap-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow-sm cursor-pointer transition-all active:scale-95">
+                        <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                        Import Backup (JSON)
+                        <input type="file" id="importJsonInput" accept="application/json" class="hidden">
+                    </label>
+                </div>
+            </div>
+
+            <!-- Danger Zone -->
+            <div class="bg-white rounded-2xl border border-rose-200 shadow-sm p-5 space-y-4">
+                <div>
+                    <h3 class="text-base font-bold text-rose-700">Reset & Data Management</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Use these options with caution. Actions cannot be undone unless you have a JSON backup.</p>
+                </div>
+                <div class="flex flex-wrap gap-3">
+                    <button id="resetSampleBtn" class="inline-flex items-center gap-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition-all active:scale-95">
+                        Reset Sample Data
+                    </button>
+                    <button id="clearAllDataBtn" class="inline-flex items-center gap-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition-all active:scale-95">
+                        Clear All Data
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Mobile Bottom Navigation Bar (Fixed) -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_20px_rgba(0,0,0,0.04)] px-2 pb-[env(safe-area-inset-bottom)]">
+        <div class="grid grid-cols-4 h-16">
+            <button data-tab="attendance" class="nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+                <span>Attendance</span>
+            </button>
+            <button data-tab="reports" class="nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                <span>Reports</span>
+            </button>
+            <button data-tab="members" class="nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                <span>Members</span>
+            </button>
+            <button data-tab="settings" class="nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                <span>Settings</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Add / Edit Member Modal -->
+    <div id="memberModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-sm sm:p-4">
+        <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl w-full max-w-md overflow-hidden transform transition-all">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 id="memberModalTitle" class="text-lg font-extrabold text-slate-900">Add Member</h3>
+                <button id="closeMemberModalBtn" class="text-slate-400 hover:text-slate-700 p-1.5 rounded-xl hover:bg-slate-100 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <form id="memberForm" class="p-6 space-y-4">
+                <input type="hidden" id="editMemberId">
+                <div>
+                    <label for="mRoll" class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">Roll No / ID *</label>
+                    <input type="text" id="mRoll" required placeholder="e.g., KMUS-101" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                </div>
+                <div>
+                    <label for="mName" class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">Full Name *</label>
+                    <input type="text" id="mName" required placeholder="e.g., Aarav Sharma" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                </div>
+                <div>
+                    <label for="mDept" class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">Department / Class / Group</label>
+                    <input type="text" id="mDept" placeholder="e.g., Operations / Batch A" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                </div>
+                <div>
+                    <label for="mContact" class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">Phone / Email (Optional)</label>
+                    <input type="text" id="mContact" placeholder="e.g., +91 98765 43210" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                </div>
+                <div class="flex items-center gap-2 pt-2">
+                    <button type="button" id="cancelMemberModalBtn" class="flex-1 px-4 py-2.5 text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors">Cancel</button>
+                    <button type="submit" class="flex-1 px-4 py-2.5 text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition-all active:scale-95">Save Member</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Confirmation Modal -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 text-center space-y-4">
+            <div class="mx-auto w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+            </div>
+            <div>
+                <h3 id="confirmTitle" class="text-lg font-extrabold text-slate-900">Confirm Action</h3>
+                <p id="confirmMessage" class="text-sm text-slate-500 mt-1">Are you sure you want to proceed?</p>
+            </div>
+            <div class="flex items-center gap-3 pt-1">
+                <button id="confirmCancelBtn" class="flex-1 px-4 py-2.5 text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors">Cancel</button>
+                <button id="confirmOkBtn" class="flex-1 px-4 py-2.5 text-sm font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-sm transition-colors">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toastContainer" class="fixed bottom-20 lg:bottom-5 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        // ==========================================================
+        // 1. INLINE PWA MANIFEST SETUP
+        // ==========================================================
+        (function setupManifest() {
+            const manifest = {
+                name: 'KMUS Attendance',
+                short_name: 'KMUS',
+                start_url: '.',
+                display: 'standalone',
+                background_color: '#f8fafc',
+                theme_color: '#4f46e5',
+                description: 'Mobile-first Progressive Web App for KMUS attendance tracking.',
+                icons: [
+                    {
+                        src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%234f46e5'/%3E%3Cpath d='M56 98l26 26 54-54' stroke='white' stroke-width='18' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E",
+                        sizes: '192x192',
+                        type: 'image/svg+xml'
+                    },
+                    {
+                        src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='100' fill='%234f46e5'/%3E%3Cpath d='M150 260l70 70 142-142' stroke='white' stroke-width='46' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E",
+                        sizes: '512x512',
+                        type: 'image/svg+xml'
+                    }
+                ]
+            };
+            const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+            const manifestEl = document.getElementById('pwa-manifest');
+            if (manifestEl) manifestEl.href = URL.createObjectURL(blob);
+        })();
+
+        // Listen for Android/Chrome install prompt
+        let deferredPrompt = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            const installBtn = document.getElementById('pwaInstallBtn');
+            if (installBtn) {
+                installBtn.classList.remove('hidden');
+                installBtn.classList.add('inline-flex');
+            }
+        });
+
+        document.getElementById('pwaInstallBtn').addEventListener('click', async () => {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            const { outcome } = await deferredPrompt.userChoice;
+            if (outcome === 'accepted') {
+                showToast('App installed successfully!');
+            }
+            deferredPrompt = null;
+            document.getElementById('pwaInstallBtn').classList.add('hidden');
+        });
+
+        // ==========================================================
+        // 2. DATA, STATE & STORAGE
+        // ==========================================================
+        const KEY_MEMBERS = 'kmus_pwa_members_v2';
+        const KEY_RECORDS = 'kmus_pwa_records_v2';
+
+        function getTodayISO() {
+            const now = new Date();
+            const offset = now.getTimezoneOffset() * 60000;
+            return new Date(now - offset).toISOString().split('T')[0];
+        }
+
+        function shiftDate(iso, days) {
+            const [y, m, d] = iso.split('-').map(Number);
+            const dt = new Date(y, m - 1, d);
+            dt.setDate(dt.getDate() + days);
+            const offset = dt.getTimezoneOffset() * 60000;
+            return new Date(dt - offset).toISOString().split('T')[0];
+        }
+
+        function formatDateReadable(iso) {
+            const [y, m, d] = iso.split('-').map(Number);
+            const dt = new Date(y, m - 1, d);
+            return dt.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' });
+        }
+
+        function getSampleMembers() {
+            return [
+                { id: 'm1', rollNo: 'KMUS-101', name: 'Aarav Sharma', dept: 'Batch A', contact: '+91 98201 11223' },
+                { id: 'm2', rollNo: 'KMUS-102', name: 'Zoya Khan', dept: 'Batch A', contact: '+91 98201 22334' },
+                { id: 'm3', rollNo: 'KMUS-103', name: 'Rohan Patel', dept: 'Batch B', contact: '+91 98201 33445' },
+                { id: 'm4', rollNo: 'KMUS-104', name: 'Fatima Shaikh', dept: 'Batch B', contact: '+91 98201 44556' },
+                { id: 'm5', rollNo: 'KMUS-105', name: 'Kabir Verma', dept: 'Operations', contact: '+91 98201 55667' },
+                { id: 'm6', rollNo: 'KMUS-106', name: 'Ananya Deshmukh', dept: 'Operations', contact: '+91 98201 66778' },
+                { id: 'm7', rollNo: 'KMUS-107', name: 'Zaid Ansari', dept: 'Batch A', contact: '+91 98201 77889' },
+                { id: 'm8', rollNo: 'KMUS-108', name: 'Meera Joshi', dept: 'Batch B', contact: '+91 98201 88990' }
+            ];
+        }
+
+        function getSampleRecords() {
+            const today = getTodayISO();
+            const d1 = shiftDate(today, -1);
+            const d2 = shiftDate(today, -2);
+            return {
+                [d2]: { m1: 'present', m2: 'present', m3: 'present', m4: 'absent', m5: 'present', m6: 'late', m7: 'present', m8: 'present' },
+                [d1]: { m1: 'present', m2: 'late', m3: 'present', m4: 'present', m5: 'absent', m6: 'present', m7: 'present', m8: 'present' },
+                [today]: { m1: 'present', m2: 'present', m3: 'late', m4: 'present', m5: 'present', m6: 'present' }
+            };
+        }
+
+        let members = [];
+        let records = {};
+        let selectedDate = getTodayISO();
+        let activeTab = 'attendance';
+        let attFilter = 'all';
+        let confirmCallback = null;
+
+        function loadData() {
+            try {
+                const sm = localStorage.getItem(KEY_MEMBERS);
+                const sr = localStorage.getItem(KEY_RECORDS);
+                if (sm) {
+                    members = JSON.parse(sm);
+                } else {
+                    members = getSampleMembers();
+                    saveMembers();
+                }
+                if (sr) {
+                    records = JSON.parse(sr);
+                } else {
+                    records = getSampleRecords();
+                    saveRecords();
+                }
+            } catch (err) {
+                console.error(err);
+                members = getSampleMembers();
+                records = getSampleRecords();
+            }
+        }
+
+        function saveMembers() {
+            localStorage.setItem(KEY_MEMBERS, JSON.stringify(members));
+        }
+
+        function saveRecords() {
+            localStorage.setItem(KEY_RECORDS, JSON.stringify(records));
+        }
+
+        function escapeHTML(str = '') {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const el = document.createElement('div');
+            const colors = type === 'error'
+                ? 'bg-rose-600 text-white'
+                : 'bg-slate-900 text-white';
+            el.className = `${colors} text-xs sm:text-sm font-semibold px-4 py-3 rounded-xl shadow-xl flex items-center gap-2 transition-all duration-300 translate-y-3 opacity-0 pointer-events-auto`;
+            el.innerHTML = `<span class="w-2 h-2 rounded-full ${type === 'error' ? 'bg-rose-200' : 'bg-emerald-400'} shrink-0"></span><span>${escapeHTML(msg)}</span>`;
+            container.appendChild(el);
+            requestAnimationFrame(() => el.classList.remove('translate-y-3', 'opacity-0'));
+            setTimeout(() => {
+                el.classList.add('translate-y-3', 'opacity-0');
+                setTimeout(() => el.remove(), 300);
+            }, 2400);
+        }
+
+        function openConfirm(title, message, onConfirm) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            confirmCallback = onConfirm;
+            const modal = document.getElementById('confirmModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirm() {
+            const modal = document.getElementById('confirmModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            confirmCallback = null;
+        }
+
+        // ==========================================================
+        // 3. TAB NAVIGATION
+        // ==========================================================
+        const tabSubtitles = {
+            attendance: 'Daily Tracker',
+            reports: 'Reports & History',
+            members: 'Member Directory',
+            settings: 'Settings & Backup'
+        };
+
+        function switchTab(tab) {
+            activeTab = tab;
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+            const target = document.getElementById(`tab-${tab}`);
+            if (target) target.classList.remove('hidden');
+
+            document.getElementById('mobileHeaderSubtitle').textContent = tabSubtitles[tab] || 'Daily Tracker';
+
+            // Update active styling on both desktop sidebar & mobile bottom nav
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const isActive = btn.dataset.tab === tab;
+                const isSidebar = btn.closest('aside') !== null;
+
+                if (isSidebar) {
+                    btn.className = `nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all ${
+                        isActive ? 'bg-indigo-50 text-indigo-700 shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    }`;
+                } else {
+                    btn.className = `nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition-colors ${
+                        isActive ? 'text-indigo-600' : 'text-slate-400 hover:text-slate-600'
+                    }`;
+                }
+            });
+
+            if (tab === 'attendance') renderAttendance();
+            if (tab === 'reports') renderReports();
+            if (tab === 'members') renderMembers();
+            window.scrollTo({ top: 0, behavior: 'instant' });
+        }
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        // ==========================================================
+        // 4. ATTENDANCE CALCULATIONS & RENDER
+        // ==========================================================
+        function getMemberStats(memberId, monthPrefix = '') {
+            let present = 0, late = 0, absent = 0;
+            Object.entries(records).forEach(([dateKey, dayObj]) => {
+                if (monthPrefix && !dateKey.startsWith(monthPrefix)) return;
+                const status = dayObj[memberId];
+                if (status === 'present') present++;
+                else if (status === 'late') late++;
+                else if (status === 'absent') absent++;
+            });
+            const total = present + late + absent;
+            const rate = total > 0 ? Math.round(((present + late) / total) * 100) : null;
+            return { present, late, absent, total, rate };
+        }
+
+        function getOverallStats(monthPrefix = '') {
+            let present = 0, late = 0, absent = 0;
+            let dayCount = 0;
+            Object.entries(records).forEach(([dateKey, dayObj]) => {
+                if (monthPrefix && !dateKey.startsWith(monthPrefix)) return;
+                let hasAny = false;
+                members.forEach(m => {
+                    const s = dayObj[m.id];
+                    if (s) {
+                        hasAny = true;
+                        if (s === 'present') present++;
+                        else if (s === 'late') late++;
+                        else if (s === 'absent') absent++;
+                    }
+                });
+                if (hasAny) dayCount++;
+            });
+            const total = present + late + absent;
+            const rate = total > 0 ? Math.round(((present + late) / total) * 100) : 0;
+            return { present, late, absent, total, rate, dayCount };
+        }
+
+        function renderAttendance() {
+            document.getElementById('datePicker').value = selectedDate;
+            document.getElementById('attendanceDateReadable').textContent = formatDateReadable(selectedDate);
+
+            const dayRecords = records[selectedDate] || {};
+            let pCount = 0, aCount = 0, lCount = 0;
+            members.forEach(m => {
+                const s = dayRecords[m.id];
+                if (s === 'present') pCount++;
+                else if (s === 'absent') aCount++;
+                else if (s === 'late') lCount++;
+            });
+
+            const markedCount = pCount + aCount + lCount;
+            const dayRate = markedCount > 0 ? Math.round(((pCount + lCount) / markedCount) * 100) : 0;
+            const overall = getOverallStats();
+
+            document.getElementById('kpiTotal').textContent = members.length;
+            document.getElementById('kpiPresent').textContent = pCount;
+            document.getElementById('kpiAbsent').textContent = aCount;
+            document.getElementById('kpiLate').textContent = lCount;
+            document.getElementById('kpiDayRate').textContent = `${dayRate}%`;
+            document.getElementById('kpiOverallHint').textContent = `Overall: ${overall.rate}%`;
+
+            const query = document.getElementById('attendanceSearch').value.trim().toLowerCase();
+            const filtered = members.filter(m => {
+                const matchText =
+                    m.name.toLowerCase().includes(query) ||
+                    m.rollNo.toLowerCase().includes(query) ||
+                    (m.dept || '').toLowerCase().includes(query);
+                const status = dayRecords[m.id] || 'unmarked';
+                const matchFilter = attFilter === 'all' || status === attFilter;
+                return matchText && matchFilter;
+            });
+
+            const listEl = document.getElementById('attendanceList');
+            const emptyEl = document.getElementById('attendanceEmpty');
+            listEl.innerHTML = '';
+
+            if (filtered.length === 0) {
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+            emptyEl.classList.add('hidden');
+
+            filtered.forEach(m => {
+                const status = dayRecords[m.id] || null;
+                const stats = getMemberStats(m.id);
+                const rateText = stats.rate === null ? '—' : `${stats.rate}%`;
+                const rateBadge =
+                    stats.rate === null
+                        ? 'bg-slate-100 text-slate-500'
+                        : stats.rate >= 75
+                        ? 'bg-emerald-50 text-emerald-700'
+                        : stats.rate >= 50
+                        ? 'bg-amber-50 text-amber-700'
+                        : 'bg-rose-50 text-rose-700';
+
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all hover:border-slate-300';
+                card.innerHTML = `
+                    <div class="flex items-start justify-between sm:items-center gap-3 min-w-0">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-sm sm:text-base font-bold text-slate-900 truncate">${escapeHTML(m.name)}</span>
+                                <span class="text-[11px] font-bold px-2 py-0.5 rounded-lg ${rateBadge}">${rateText}</span>
+                            </div>
+                            <div class="flex items-center gap-2 text-xs text-slate-500 mt-1 flex-wrap">
+                                <span class="font-mono font-semibold text-slate-600">${escapeHTML(m.rollNo)}</span>
+                                ${m.dept ? `<span>•</span><span class="bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md font-medium">${escapeHTML(m.dept)}</span>` : ''}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Large Touch-Friendly Segmented Toggle -->
+                    <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl shrink-0 w-full sm:w-auto">
+                        <button onclick="setAttendance('${m.id}', 'present')" class="py-2.5 sm:py-2 sm:px-4 rounded-lg text-xs font-extrabold transition-all active:scale-95 ${
+                            status === 'present'
+                                ? 'bg-emerald-500 text-white shadow-sm'
+                                : 'text-slate-600 hover:bg-emerald-50 hover:text-emerald-700'
+                        }">
+                            <span class="sm:hidden">P • </span>Present
+                        </button>
+                        <button onclick="setAttendance('${m.id}', 'absent')" class="py-2.5 sm:py-2 sm:px-4 rounded-lg text-xs font-extrabold transition-all active:scale-95 ${
+                            status === 'absent'
+                                ? 'bg-rose-500 text-white shadow-sm'
+                                : 'text-slate-600 hover:bg-rose-50 hover:text-rose-700'
+                        }">
+                            <span class="sm:hidden">A • </span>Absent
+                        </button>
+                        <button onclick="setAttendance('${m.id}', 'late')" class="py-2.5 sm:py-2 sm:px-4 rounded-lg text-xs font-extrabold transition-all active:scale-95 ${
+                            status === 'late'
+                                ? 'bg-amber-500 text-white shadow-sm'
+                                : 'text-slate-600 hover:bg-amber-50 hover:text-amber-700'
+                        }">
+                            <span class="sm:hidden">L • </span>Late
+                        </button>
+                    </div>
+                `;
+                listEl.appendChild(card);
+            });
+        }
+
+        window.setAttendance = function(memberId, status) {
+            if (!records[selectedDate]) records[selectedDate] = {};
+            if (records[selectedDate][memberId] === status) {
+                delete records[selectedDate][memberId];
+            } else {
+                records[selectedDate][memberId] = status;
+            }
+            saveRecords();
+            renderAttendance();
+            showToast('Attendance saved');
+        };
+
+        // Date Controls
+        document.getElementById('datePicker').addEventListener('change', (e) => {
+            if (!e.target.value) return;
+            selectedDate = e.target.value;
+            renderAttendance();
+        });
+        document.getElementById('prevDayBtn').addEventListener('click', () => {
+            selectedDate = shiftDate(selectedDate, -1);
+            renderAttendance();
+        });
+        document.getElementById('nextDayBtn').addEventListener('click', () => {
+            selectedDate = shiftDate(selectedDate, 1);
+            renderAttendance();
+        });
+        document.getElementById('todayBtn').addEventListener('click', () => {
+            selectedDate = getTodayISO();
+            renderAttendance();
+        });
+
+        // Quick Actions
+        document.getElementById('markAllPresentBtn').addEventListener('click', () => {
+            if (members.length === 0) return;
+            if (!records[selectedDate]) records[selectedDate] = {};
+            members.forEach(m => { records[selectedDate][m.id] = 'present'; });
+            saveRecords();
+            renderAttendance();
+            showToast('All members marked Present');
+        });
+
+        document.getElementById('clearDayBtn').addEventListener('click', () => {
+            if (!records[selectedDate] || Object.keys(records[selectedDate]).length === 0) {
+                showToast('No marks to clear for this date', 'error');
+                return;
+            }
+            openConfirm('Clear Day', `Clear all attendance marks for ${formatDateReadable(selectedDate)}?`, () => {
+                delete records[selectedDate];
+                saveRecords();
+                renderAttendance();
+                showToast('Day attendance cleared');
+            });
+        });
+
+        // Search & Filter Pills
+        document.getElementById('attendanceSearch').addEventListener('input', renderAttendance);
+        document.querySelectorAll('.att-filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                attFilter = btn.dataset.filter;
+                document.querySelectorAll('.att-filter-btn').forEach(b => {
+                    b.className = 'att-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap';
+                });
+                btn.className = 'att-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all bg-slate-900 text-white whitespace-nowrap';
+                renderAttendance();
+            });
+        });
+
+        // ==========================================================
+        // 5. REPORTS RENDER & EXPORTS
+        // ==========================================================
+        function renderReports() {
+            const monthPrefix = document.getElementById('reportMonthFilter').value || '';
+            const stats = getOverallStats(monthPrefix);
+
+            document.getElementById('printReportMeta').textContent =
+                `Period: ${monthPrefix || 'All Time'} • Generated on ${new Date().toLocaleString()}`;
+            document.getElementById('reportDaysCount').textContent = `${stats.dayCount} recorded day${stats.dayCount === 1 ? '' : 's'}`;
+            document.getElementById('reportOverallPct').textContent = `${stats.rate}%`;
+            document.getElementById('reportRingPresent').setAttribute('stroke-dasharray', `${stats.rate} ${100 - stats.rate}`);
+
+            const pPct = stats.total ? Math.round((stats.present / stats.total) * 100) : 0;
+            const lPct = stats.total ? Math.round((stats.late / stats.total) * 100) : 0;
+            const aPct = stats.total ? Math.round((stats.absent / stats.total) * 100) : 0;
+
+            document.getElementById('barPresentText').textContent = `${stats.present} (${pPct}%)`;
+            document.getElementById('barLateText').textContent = `${stats.late} (${lPct}%)`;
+            document.getElementById('barAbsentText').textContent = `${stats.absent} (${aPct}%)`;
+
+            document.getElementById('barPresentFill').style.width = `${pPct}%`;
+            document.getElementById('barLateFill').style.width = `${lPct}%`;
+            document.getElementById('barAbsentFill').style.width = `${aPct}%`;
+
+            const tbody = document.getElementById('reportTableBody');
+            tbody.innerHTML = '';
+
+            if (members.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-500 text-sm">No members available</td></tr>`;
+                return;
+            }
+
+            members.forEach(m => {
+                const ms = getMemberStats(m.id, monthPrefix);
+                const rateLabel = ms.rate === null ? '—' : `${ms.rate}%`;
+                const rateClass = ms.rate === null ? 'text-slate-400' : (ms.rate >= 75 ? 'text-emerald-600' : (ms.rate >= 50 ? 'text-amber-600' : 'text-rose-600'));
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition-colors';
+                tr.innerHTML = `
+                    <td class="py-3 px-4 sm:px-5">
+                        <div class="font-bold text-slate-900">${escapeHTML(m.name)}</div>
+                        <div class="text-xs font-mono text-slate-500">${escapeHTML(m.rollNo)}</div>
+                    </td>
+                    <td class="py-3 px-3 text-xs text-slate-600 font-medium">${escapeHTML(m.dept || '—')}</td>
+                    <td class="py-3 px-3 text-center font-bold text-emerald-600">${ms.present}</td>
+                    <td class="py-3 px-3 text-center font-bold text-amber-600">${ms.late}</td>
+                    <td class="py-3 px-3 text-center font-bold text-rose-600">${ms.absent}</td>
+                    <td class="py-3 px-4 sm:px-5 text-right font-extrabold ${rateClass}">${rateLabel}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        document.getElementById('reportMonthFilter').addEventListener('change', renderReports);
+        document.getElementById('clearReportMonthBtn').addEventListener('click', () => {
+            document.getElementById('reportMonthFilter').value = '';
+            renderReports();
+        });
+
+        function downloadFile(filename, content, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        document.getElementById('exportDayCsvBtn').addEventListener('click', () => {
+            const dayRecords = records[selectedDate] || {};
+            const rows = [['Date', 'Roll No', 'Name', 'Department', 'Status'].join(',')];
+            members.forEach(m => {
+                rows.push([
+                    selectedDate,
+                    `"${(m.rollNo || '').replace(/"/g, '""')}"`,
+                    `"${(m.name || '').replace(/"/g, '""')}"`,
+                    `"${(m.dept || '').replace(/"/g, '""')}"`,
+                    (dayRecords[m.id] || 'unmarked').toUpperCase()
+                ].join(','));
+            });
+            downloadFile(`KMUS_Attendance_${selectedDate}.csv`, rows.join('\n'), 'text/csv;charset=utf-8;');
+            showToast(`CSV exported for ${selectedDate}`);
+        });
+
+        document.getElementById('exportAllCsvBtn').addEventListener('click', () => {
+            const dates = Object.keys(records).sort();
+            const rows = [['Date', 'Roll No', 'Name', 'Department', 'Status'].join(',')];
+            dates.forEach(dateKey => {
+                members.forEach(m => {
+                    const s = records[dateKey][m.id];
+                    if (s) {
+                        rows.push([
+                            dateKey,
+                            `"${(m.rollNo || '').replace(/"/g, '""')}"`,
+                            `"${(m.name || '').replace(/"/g, '""')}"`,
+                            `"${(m.dept || '').replace(/"/g, '""')}"`,
+                            s.toUpperCase()
+                        ].join(','));
+                    }
+                });
+            });
+            downloadFile(`KMUS_Attendance_Full_History.csv`, rows.join('\n'), 'text/csv;charset=utf-8;');
+            showToast('Full history CSV exported');
+        });
+
+        document.getElementById('printReportBtn').addEventListener('click', () => {
+            window.print();
+        });
+
+        // ==========================================================
+        // 6. MEMBER MANAGEMENT
+        // ==========================================================
+        function renderMembers() {
+            document.getElementById('membersCountText').textContent = `${members.length} active member${members.length === 1 ? '' : 's'}`;
+            const query = document.getElementById('memberSearchInput').value.trim().toLowerCase();
+            const filtered = members.filter(m =>
+                m.name.toLowerCase().includes(query) ||
+                m.rollNo.toLowerCase().includes(query) ||
+                (m.dept || '').toLowerCase().includes(query) ||
+                (m.contact || '').toLowerCase().includes(query)
+            );
+
+            const grid = document.getElementById('membersGrid');
+            grid.innerHTML = '';
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">No members found.</div>`;
+                return;
+            }
+
+            filtered.forEach(m => {
+                const stats = getMemberStats(m.id);
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex items-start justify-between gap-3';
+                card.innerHTML = `
+                    <div class="min-w-0 space-y-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h3 class="text-sm sm:text-base font-bold text-slate-900 truncate">${escapeHTML(m.name)}</h3>
+                            <span class="text-[11px] font-mono font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-lg">${escapeHTML(m.rollNo)}</span>
+                        </div>
+                        <p class="text-xs text-slate-500 font-medium">${escapeHTML(m.dept || 'No Department')}</p>
+                        ${m.contact ? `<p class="text-xs text-slate-400">${escapeHTML(m.contact)}</p>` : ''}
+                        <p class="text-xs font-bold text-slate-600 pt-1">Overall Rate: <span class="${stats.rate === null ? 'text-slate-400' : 'text-emerald-600'}">${stats.rate === null ? '—' : stats.rate + '%'}</span></p>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button onclick="openEditMember('${m.id}')" class="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-colors" title="Edit">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                        </button>
+                        <button onclick="deleteMember('${m.id}')" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors" title="Delete">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        document.getElementById('memberSearchInput').addEventListener('input', renderMembers);
+
+        function openAddMemberModal() {
+            document.getElementById('memberModalTitle').textContent = 'Add Member';
+            document.getElementById('editMemberId').value = '';
+            document.getElementById('mRoll').value = '';
+            document.getElementById('mName').value = '';
+            document.getElementById('mDept').value = '';
+            document.getElementById('mContact').value = '';
+            const modal = document.getElementById('memberModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        window.openEditMember = function(id) {
+            const m = members.find(x => x.id === id);
+            if (!m) return;
+            document.getElementById('memberModalTitle').textContent = 'Edit Member';
+            document.getElementById('editMemberId').value = m.id;
+            document.getElementById('mRoll').value = m.rollNo;
+            document.getElementById('mName').value = m.name;
+            document.getElementById('mDept').value = m.dept || '';
+            document.getElementById('mContact').value = m.contact || '';
+            const modal = document.getElementById('memberModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        function closeMemberModal() {
+            const modal = document.getElementById('memberModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.getElementById('openAddMemberBtn').addEventListener('click', openAddMemberModal);
+        document.getElementById('mobileQuickAddBtn').addEventListener('click', openAddMemberModal);
+        document.getElementById('closeMemberModalBtn').addEventListener('click', closeMemberModal);
+        document.getElementById('cancelMemberModalBtn').addEventListener('click', closeMemberModal);
+
+        document.getElementById('memberForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const id = document.getElementById('editMemberId').value;
+            const rollNo = document.getElementById('mRoll').value.trim();
+            const name = document.getElementById('mName').value.trim();
+            const dept = document.getElementById('mDept').value.trim();
+            const contact = document.getElementById('mContact').value.trim();
+
+            if (!rollNo || !name) return;
+
+            if (id) {
+                const idx = members.findIndex(x => x.id === id);
+                if (idx !== -1) {
+                    members[idx] = { ...members[idx], rollNo, name, dept, contact };
+                    showToast('Member updated');
+                }
+            } else {
+                members.push({ id: 'm_' + Date.now(), rollNo, name, dept, contact });
+                showToast('Member added');
+            }
+            saveMembers();
+            closeMemberModal();
+            renderAttendance();
+            renderMembers();
+            if (activeTab === 'reports') renderReports();
+        });
+
+        window.deleteMember = function(id) {
+            const m = members.find(x => x.id === id);
+            if (!m) return;
+            openConfirm('Delete Member', `Remove "${m.name}" and all their attendance history?`, () => {
+                members = members.filter(x => x.id !== id);
+                Object.keys(records).forEach(dk => { delete records[dk][id]; });
+                saveMembers();
+                saveRecords();
+                renderMembers();
+                renderAttendance();
+                showToast('Member deleted');
+            });
+        };
+
+        // ==========================================================
+        // 7. SETTINGS: JSON BACKUP / RESTORE / RESET
+        // ==========================================================
+        document.getElementById('exportJsonBtn').addEventListener('click', () => {
+            const backup = {
+                app: 'KMUS Attendance',
+                version: 2,
+                exportedAt: new Date().toISOString(),
+                members,
+                records
+            };
+            downloadFile(`KMUS_Backup_${getTodayISO()}.json`, JSON.stringify(backup, null, 2), 'application/json');
+            showToast('JSON backup exported');
+        });
+
+        document.getElementById('importJsonInput').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const parsed = JSON.parse(ev.target.result);
+                    if (!Array.isArray(parsed.members) || typeof parsed.records !== 'object') {
+                        throw new Error('Invalid backup format');
+                    }
+                    members = parsed.members;
+                    records = parsed.records;
+                    saveMembers();
+                    saveRecords();
+                    renderAttendance();
+                    renderMembers();
+                    renderReports();
+                    showToast('Backup imported successfully');
+                } catch (err) {
+                    showToast('Invalid JSON backup file', 'error');
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        });
+
+        document.getElementById('resetSampleBtn').addEventListener('click', () => {
+            openConfirm('Reset Sample Data', 'Replace current members and records with KMUS sample data?', () => {
+                members = getSampleMembers();
+                records = getSampleRecords();
+                saveMembers();
+                saveRecords();
+                renderAttendance();
+                renderMembers();
+                renderReports();
+                showToast('Sample data restored');
+            });
+        });
+
+        document.getElementById('clearAllDataBtn').addEventListener('click', () => {
+            openConfirm('Clear All Data', 'Permanently delete all members and attendance records from this device?', () => {
+                members = [];
+                records = {};
+                saveMembers();
+                saveRecords();
+                renderAttendance();
+                renderMembers();
+                renderReports();
+                showToast('All data cleared');
+            });
+        });
+
+        // Confirm modal listeners
+        document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirm);
+        document.getElementById('confirmOkBtn').addEventListener('click', () => {
+            if (typeof confirmCallback === 'function') confirmCallback();
+            closeConfirm();
+        });
+
+        // ==========================================================
+        // 8. INIT
+        // ==========================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            switchTab('attendance');
+        });
+    </script>
+</body>
+</html>
